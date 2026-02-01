@@ -1,0 +1,9 @@
+
+.env
+*.log
+*.sqlite
+/db_data/
+/psk/
+.DS_Store
+.idea/
+.vscode/
