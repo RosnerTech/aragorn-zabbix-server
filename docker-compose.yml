@@ -1,0 +1,78 @@
+version: "3.9"
+
+services:
+  aragorn-mysql:
+    image: mysql:8.0
+    container_name: aragorn-zabbix-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+      - --default-authentication-plugin=mysql_native_password
+    environment:
+      TZ: America/Sao_Paulo
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: zabbix_pwd
+      MYSQL_ROOT_PASSWORD: root_pwd
+    volumes:
+      - /opt/docker/aragorn-zabbix/mysql/data:/var/lib/mysql
+    networks:
+      - radagast_net
+
+  aragorn:
+    image: zabbix/zabbix-server-mysql:alpine-7.4-latest
+    container_name: aragorn-zabbix-server
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      DB_SERVER_HOST: aragorn-mysql
+      DB_SERVER_PORT: 3306
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: zabbix_pwd
+    depends_on:
+      - aragorn-mysql
+    ports:
+      - "10051:10051"
+    networks:
+      - radagast_net
+
+  aragorn-web:
+    image: zabbix/zabbix-web-nginx-mysql:alpine-7.4-latest
+    container_name: aragorn-zabbix-web
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      PHP_TZ: America/Sao_Paulo
+      ZBX_SERVER_HOST: aragorn
+      DB_SERVER_HOST: aragorn-mysql
+      DB_SERVER_PORT: 3306
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: zabbix_pwd
+      ZBX_SERVER_NAME: Aragorn Zabbix
+    depends_on:
+      - aragorn
+    expose:
+      - "8080"
+    networks:
+      - radagast_net
+
+  aragorn-agent:
+    image: zabbix/zabbix-agent:alpine-7.4-latest
+    container_name: aragorn-zabbix-agent
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      ZBX_HOSTNAME: Zabbix server
+      ZBX_SERVER_HOST: aragorn
+      ZBX_SERVER_PORT: 10051
+    expose:
+      - "10050"
+    networks:
+      - radagast_net
+
+networks:
+  radagast_net:
+    external: true
